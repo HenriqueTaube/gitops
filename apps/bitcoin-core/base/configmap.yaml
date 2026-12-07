@@ -20,7 +20,7 @@ data:
     # Resources
     # IBD: dbcache=3000 (deployment memory 4Gi request / 5Gi limit).
     # After sync: dbcache=1000 and memory 2Gi / 4Gi to give RAM back to worker-prox.
-    dbcache=1500
+    dbcache=3000
     maxmempool=300
     maxconnections=40
 
@@ -29,5 +29,5 @@ data:
     rpcallowip=127.0.0.1
     rpcallowip=10.0.0.0/8
 
-    # RPC credentials: rpcuser= / rpcpassword= (SOPS secret, mounted by the overlay)
+    # RPC credentials: rpcuser= /rpcpassword= (SOPS secret, mounted by the overlay)
     includeconf=/etc/bitcoin-secret/rpcauth.conf
