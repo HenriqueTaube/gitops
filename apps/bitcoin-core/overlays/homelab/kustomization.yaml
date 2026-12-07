@@ -9,3 +9,4 @@ resources:
 patches:
   - path: patch-deployment.yaml
   - path: patch-pvc.yaml
+  - path: patch-namespace.yaml

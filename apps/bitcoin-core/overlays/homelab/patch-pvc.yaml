@@ -3,11 +3,9 @@ kind: PersistentVolumeClaim
 metadata:
   name: bitcoin-core-data
   namespace: bitcoin-core
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
   labels:
-    # Keep the chain out of Longhorn recurring backups: a volume with no recurring-job
-    # label falls into the "default" group (the every-2-days NFS backup). The chain can be
-    # re-downloaded, so no backup. "source: enabled" makes Longhorn sync these PVC labels
-    # to the volume, and the "none" group (no RecurringJob has it) replaces "default".
     recurring-job.longhorn.io/source: enabled
     recurring-job-group.longhorn.io/none: enabled
 spec:
