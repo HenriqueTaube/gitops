@@ -1,0 +1,4 @@
+machine:
+  udev:
+    rules:
+      - ACTION=="add|change", SUBSYSTEM=="block", KERNEL=="sd*", ATTRS{vendor}=="IET*", ATTRS{model}=="VIRTUAL-DISK*", ATTR{queue/read_ahead_kb}="128"
