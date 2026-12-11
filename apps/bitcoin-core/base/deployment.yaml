@@ -23,7 +23,6 @@ spec:
           command:
             - bitcoind
           args:
-            - -conf=/etc/bitcoin/bitcoin.conf
             - -datadir=/home/bitcoin/.bitcoin
           ports:
             - name: rpc
@@ -54,7 +53,8 @@ spec:
             - name: bitcoin-data
               mountPath: /home/bitcoin/.bitcoin
             - name: bitcoin-config
-              mountPath: /etc/bitcoin
+              mountPath: /home/bitcoin/.bitcoin/bitcoin.conf
+              subPath: bitcoin.conf
               readOnly: true
             - name: bitcoin-secret
               mountPath: /etc/bitcoin-secret
