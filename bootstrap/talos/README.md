@@ -14,7 +14,7 @@ This applies all machine configs with health checks between each node, bootstrap
 
 ## Contents
 
-- `clusterconfig/`: generated Talos machine configs (gitignored — contains cluster secrets, keep locally)
+- `clusterconfig/`: Talos machine configs, committed **GPG-encrypted** (`*.yaml.gpg`, they contain cluster secrets), plus plain machine-config patches (`readahead-longhorn.yaml`)
 - `factory/`: Talos Image Factory schematic and custom image reference
 - `bootstrap-talos.sh`: automated bootstrap script
 
@@ -31,6 +31,13 @@ This applies all machine configs with health checks between each node, bootstrap
 ---
 
 ## Step 1 — Apply machine configs
+
+Decrypt the configs first (the script and the commands below expect the plain `.yaml` files; don't commit them):
+
+```bash
+cd bootstrap/talos/clusterconfig
+for f in *.yaml.gpg; do gpg --output "${f%.gpg}" --decrypt "$f"; done
+```
 
 Run from the `bootstrap/talos/` directory. Use `--insecure` on first apply (nodes don't have certificates yet):
 
@@ -105,3 +112,21 @@ talosctl -e <IP_CONTROLPLANE> -n <IP_WORKER_RASP>  service iscsid
 
 Expected: `siderolabs/iscsi-tools`, `siderolabs/util-linux-tools` listed, `iscsid` running on both nodes.
 
+---
+
+## Machine config patches
+
+Changes made to a running node after bootstrap. Keep them in the encrypted configs too, or a later `apply-config` with an old file removes them.
+
+| Node | Change | Why |
+|---|---|---|
+| worker-prox | `UserVolumeConfig` `bitcoin` (xfs, `minSize: 1800GiB`), selector `'/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi3' in disk.symlinks`, mounted at `/var/mnt/bitcoin` | ~1.95TB disk (two SSDs joined on the Proxmox host) for the Bitcoin chain and electrs index, added to Longhorn as `ssd-bitcoin` with tag `bitcoin`. The selector matches the VM slot, not the disk serial; `minSize` stops Talos from formatting a smaller disk by mistake. Formatting takes ~2 minutes |
+| worker-prox | `UserVolumeConfig` `longhorn` (xfs, VM slot `scsi2`, `minSize: 400GiB`, `grow: true`), mounted at `/var/mnt/longhorn` | Longhorn disk `hd-barracuda`. An empty disk on the same slot is formatted and mounted automatically |
+| worker-prox | `clusterconfig/readahead-longhorn.yaml`: udev rule that sets `read_ahead_kb=128` on Longhorn iSCSI devices (`IET` / `VIRTUAL-DISK`) | The kernel default of 8192 made bitcoind's LevelDB random reads thousands of times more expensive and nearly stopped the IBD |
+
+```bash
+talosctl -n <IP_WORKER_PROX> patch mc --patch @clusterconfig/readahead-longhorn.yaml --dry-run   # check the diff
+talosctl -n <IP_WORKER_PROX> patch mc --patch @clusterconfig/readahead-longhorn.yaml             # needs a reboot on Talos 1.12.6
+```
+
+Stop bitcoind before a reboot of `worker-prox`: a 1-replica volume goes down with the node.

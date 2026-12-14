@@ -130,5 +130,8 @@ The GitOps repo rebuilds the full stack automatically — but these items must b
 | Item | Location | Notes |
 |---|---|---|
 | age private key | `~/.config/sops/age/keys.txt` | Required to decrypt all secrets |
-| Talos machine configs | `bootstrap/talos/clusterconfig/` (gitignored) | Contain cluster tokens and secrets |
+| Talos machine configs | `bootstrap/talos/clusterconfig/*.yaml.gpg` (in Git, GPG-encrypted) | The GPG key to decrypt them must be kept outside the repo |
 | Longhorn volume data | NFS backup target | Application data not stored in Git |
+| Bitcoin chain + electrs index | Only on the ~2TB `ssd-bitcoin` disk (two SSDs joined on the Proxmox host) on worker-prox | **No backup.** If the disk survives, re-import the existing Longhorn volumes; otherwise the chain is downloaded again (days) and electrs re-indexes (hours) |
+
+**Bitcoin volumes on a fresh cluster:** `apps/bitcoin-core/overlays/homelab/patch-pvc.yaml` pins `volumeName` to the old PV. On a new cluster that PV doesn't exist and the PVC stays `Pending`. Either recreate the PV for the existing Longhorn volume with the same name, or remove `volumeName` to start with an empty volume (full IBD).

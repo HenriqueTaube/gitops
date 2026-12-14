@@ -26,10 +26,19 @@ I built this project to learn the tools and workflows used in real DevOps and pl
 | controlplane + worker | AMD64 i5-8400 / 24GB RAM (Proxmox VM) | Kubernetes controlplane + 1 worker |
 | worker | Raspberry Pi 5 8GB RAM | Kubernetes worker (ARM64) |
 
+The AMD64 worker (`worker-prox`) is a Proxmox VM with 12GB of fixed RAM (no ballooning).
+
+**Storage used by Longhorn:**
+
+| Node | Disk | Longhorn disk | Used for |
+|---|---|---|---|
+| worker-prox | Seagate 500GB HDD (passed through to the VM) | `hd-barracuda` (`/var/mnt/longhorn`) | General volumes, 2 replicas with the Pi |
+| worker-prox | **~2TB from two SSDs** (Crucial BX500 1TB + Kingston A400 960GB), joined into one ~1.95TB volume on the Proxmox host and passed through to the VM | `ssd-bitcoin` (`/var/mnt/bitcoin`, tag `bitcoin`) | Bitcoin blockchain + electrs index only |
+| worker-rasp | Kingston A400 120GB SATA SSD on a USB adapter | `ssd` (`/var/mnt/ssd/longhorn`) | General volumes, 2 replicas with worker-prox |
+
 The AMD64 machine also runs additional workloads outside the Kubernetes cluster as Proxmox VMs with Ubuntu Server:
 
 - **Nextcloud** — self-hosted file storage for personal and company use
-- **Bitcoin Node** (Knots) — full bitcoin node
 - **Networking VM** — Pi-hole (DNS/DHCP) and Unbound
 
 ---
@@ -48,7 +57,7 @@ The AMD64 machine also runs additional workloads outside the Kubernetes cluster 
 │   │  │ controlplane│ │ worker │  │   │  │    worker    │  │  │
 │   │  └─────────────┘ └────────┘  │   │  └──────────────┘  │  │
 │   │                              │   └────────────────────┘  │
-│   │  + Nextcloud  + Bitcoin Node │                           │
+│   │  + Nextcloud                 │                           │
 │   │  + Pi-hole                   │                           │
 │   └──────────────────────────────┘                           │
 └──────────────────────────────────────────────────────────────┘
@@ -67,7 +76,9 @@ The AMD64 machine also runs additional workloads outside the Kubernetes cluster 
        Longhorn           Loki              Orcamentos
        Cilium             CloudNativePG     WireGuard
                           Forgejo-DB        DuckDNS
-                          Mempool-DB        Mempool
+                          Mempool-DB        Bitcoin Core
+                                            electrs
+                                            Mempool
 ```
 
 ---
@@ -85,6 +96,7 @@ The AMD64 machine also runs additional workloads outside the Kubernetes cluster 
 | [MetalLB](https://metallb.universe.tf/) | Load balancer | The cluster uses Cilium as the CNI, which includes its own load balancer (CiliumLB). MetalLB was chosen anyway to keep the load balancer as a dedicated, separate component — easier to reason about and troubleshoot independently. Simple Helm installation, almost plug and play for bare-metal. |
 | [Longhorn](https://longhorn.io/) | Persistent storage | Chosen for its built-in snapshot and backup support, agent-per-node architecture, and NFS export capability used for backups. Volumes are automatically distributed and replicated across nodes. Almost plug and play to install — no complex storage backend required. |
 | [CloudNativePG](https://cloudnative-pg.io/) | PostgreSQL operator | Used to run the PostgreSQL database for Grafana. Manages PostgreSQL as a Kubernetes-native resource — the database runs in a dedicated pod with its own persistent volume. If the pod is deleted, Kubernetes recreates it automatically with the same data. Configuration is declared in YAML and immutable, which fits the GitOps model. |
+| [Prometheus + Alloy](https://grafana.com/docs/alloy/) | Metrics and log shipping | `kube-prometheus-stack` collects cluster metrics and is a Grafana datasource. Alloy runs as a DaemonSet and ships pod logs and Kubernetes events to Loki. Both are still manual Helm installs, not yet managed from this repository. |
 | [Grafana + Loki](https://grafana.com/) | Observability | Started running both outside Kubernetes in an Ubuntu Server VM to monitor Proxmox. Migrated into the cluster to keep all workloads managed by GitOps. Grafana is one of the main platform services — dashboard configurations are declared as code in the repository. Loki handles log aggregation for cluster and application logs. |
 | [WireGuard](https://www.wireguard.com/) | VPN | Used for remote access to the home network from outside — both personal use and for the company to access Nextcloud and internal apps. Simple, open source, and highly performant. Configuration is based on public/private key pairs, which makes it easy to understand and audit. |
 | [DuckDNS](https://www.duckdns.org/) | Dynamic DNS | My ISP provides a real public IP (no CGNAT) but it changes every time the modem reboots. DuckDNS keeps a domain always pointed to the current public IP. A Kubernetes CronJob runs every 5 minutes to update DuckDNS with the latest IP — used as the endpoint for WireGuard so remote clients can always connect regardless of IP changes. |
@@ -120,6 +132,8 @@ gitops/
     ├── orcamentos/
     ├── wireguard/
     ├── duckdns/
+    ├── bitcoin-core/
+    ├── electrs/
     ├── mempool/
     └── ...             # Not in use — see "Not in Use" below
 ```
@@ -149,7 +163,7 @@ Every component has a `base/` with generic manifests and an `overlays/homelab/` 
 Flux Kustomizations use `dependsOn` to enforce reconciliation order. Apps only deploy after infrastructure and platform are healthy, preventing startup failures from missing dependencies.
 
 **Mixed architecture cluster**
-The cluster runs on both AMD64 (Proxmox VMs) and ARM64 (Raspberry Pi 5). All workloads use multi-arch container images to run on both node types. Container images for personal projects are built for both architectures and stored in the self-hosted Forgejo registry, keeping the full image supply chain under my own control.
+The cluster runs on both AMD64 (Proxmox VMs) and ARM64 (Raspberry Pi 5). Workloads use multi-arch container images to run on both node types where possible. Exceptions: the mempool images are `arm64`-only for now (pinned to the Pi), and the Bitcoin workloads are pinned to the AMD64 worker because their data lives on its local SSD. Container images for personal projects are built for both architectures and stored in the self-hosted Forgejo registry, keeping the full image supply chain under my own control.
 
 **Dedicated load balancer over CNI built-in**
 Cilium ships with its own load balancer (CiliumLB), but MetalLB was chosen as a separate, dedicated component. Keeping the load balancer independent makes it easier to reason about, troubleshoot, and replace without touching the CNI layer.
@@ -174,6 +188,8 @@ Grafana originally ran with a SQLite database stored on an NFS volume. This caus
 **Longhorn for free pod scheduling across nodes**
 Early in the homelab, before adopting Longhorn, persistent storage was handled with plain Kubernetes PVs and PVCs — volume data only existed on the node where it was first created. This meant pods could not be scheduled freely: if Kubernetes placed a pod on a different node, it failed to mount its data. Rather than pinning pods to nodes with `nodeSelector`, the fix was adopting Longhorn and setting its replica count equal to the number of nodes (2 replicas for 2 nodes today). This replicates volume data to every node, letting pods schedule freely, with the extra replicas doubling as backup — and volumes are also backed up to an NFS target for extra safety.
 
+The exception is the Bitcoin stack: the chain (~900 GB) and the electrs index live on a dedicated ~2TB disk (two 1TB SSDs combined into one volume) through the `longhorn-bitcoin` StorageClass (1 replica, `strict-local`, `Retain`, no NFS backup), and those pods are pinned to `worker-prox`. Both are rebuildable from the network, so replication and backups would only cost space.
+
 ---
 
 ## Deployed Services
@@ -189,7 +205,9 @@ Early in the homelab, before adopting Longhorn, persistent storage was handled w
 | [Orçamentos](apps/orcamentos/) | App | Business proposal generator for company partners |
 | [WireGuard](apps/wireguard/) | App | VPN — remote access to home network for personal and company use |
 | [DuckDNS](apps/duckdns/) | App | Dynamic DNS updater via Kubernetes CronJob |
-| [Mempool](apps/mempool/) | App | Self-hosted Bitcoin block explorer against my own node — avoids leaking wallet lookups/IP to a third-party explorer |
+| [Bitcoin Core](apps/bitcoin-core/) | App | Bitcoin Core 31.3 full node (mainnet, unpruned, outbound-only) on a dedicated ~2TB disk (two 1TB SSDs) |
+| [electrs](apps/electrs/) | App | Personal Electrum server for LAN wallets and the mempool backend — wallet lookups never leave the homelab |
+| [Mempool](apps/mempool/) | App | Self-hosted Bitcoin block explorer against my own node — avoids leaking wallet lookups/IP to a third-party explorer. Temporarily commented out until the electrs index finishes |
 
 ### Not in Use
 
@@ -225,7 +243,7 @@ bash bootstrap/kubernetes/bootstrap-flux.sh
 ```
 Creates the `flux-system` namespace, installs the SOPS age secret, and runs `flux bootstrap github`. Flux then reconciles the full stack automatically: `infrastructure` → `platform` → `apps`. See [bootstrap/kubernetes/README.md](bootstrap/kubernetes/README.md).
 
-**3. Restore volumes** — open the Longhorn UI, configure the NFS backup target (`nfs://192.168.1.224:/srv/backup/nfs`), go to **Backup** and restore the Forgejo and Forgejo DB volumes. Wait for Forgejo to be healthy and serving the private registry.
+**3. Restore volumes** — open the Longhorn UI, configure the NFS backup target (`nfs://192.168.1.224:/srv/backup/nfs`), go to **Backup** and restore the Forgejo and Forgejo DB volumes. Wait for Forgejo to be healthy and serving the private registry. The Bitcoin chain and the electrs index have no backup: they are rebuilt from the network (see [bootstrap/kubernetes/README.md](bootstrap/kubernetes/README.md#important-what-cannot-be-recovered-from-git)).
 
 > **If Forgejo is not available yet** — run `bootstrap/kubernetes/bootstrap-github-images.sh` first to switch private images to `ghcr.io` and suspend Flux while volumes are being restored. After Forgejo is healthy, resume Flux:
 > ```bash

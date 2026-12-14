@@ -1,12 +1,12 @@
 # electrs
 
-[electrs](https://github.com/romanz/electrs) (romanz, "Electrum Rust Server") v0.12 indexing the in-cluster `apps/bitcoin-core` node. It serves Electrum wallets on the LAN (Sparrow, Electrum) and, later, the `apps/mempool` backend in `electrum` mode.
+[electrs](https://github.com/romanz/electrs) (romanz, "Electrum Rust Server") v0.12 indexing the in-cluster `apps/bitcoin-core` node. It serves Electrum wallets on the LAN (Sparrow, Electrum) and the `apps/mempool` backend in `electrum` mode.
 
 This is upstream `romanz/electrs`, **not** the `Blockstream/electrs` or `mempool/electrs` forks (Esplora backends with a much larger index).
 
 ## Why
 
-Wallets that use public Electrum servers leak every address and balance to a third party. With a personal server against our own node, wallet lookups never leave the homelab. It replaces the electrs on the old Knots VM.
+Wallets that use public Electrum servers leak every address and balance to a third party. With a personal server against our own node, wallet lookups never leave the homelab. It replaces the electrs on the old Knots VM (being retired).
 
 ## Requirements on bitcoin-core (done 2026-12-14)
 
@@ -34,10 +34,10 @@ Main options: `db_dir = "/data/db"` (subfolder, because the ext4 root has `lost+
 
 ## Storage
 
-- PVC `electrs-data`, **150Gi** on `longhorn-bitcoin`: the same 2TB SSD on `worker-prox` as the chain (1 replica, `strict-local`, `Retain`). The class belongs to `apps/bitcoin-core`, and electrs doesn't work without it anyway.
+- PVC `electrs-data`, **150Gi** on `longhorn-bitcoin`: the same ~2TB disk (two 1TB SSDs) on `worker-prox` as the chain (1 replica, `strict-local`, `Retain`). The class belongs to `apps/bitcoin-core`, and electrs doesn't work without it anyway.
 - Index size: ~7% of `blocks/*.dat` at the end (~60–65 GB at 900 GB of chain), with a peak of ~14% (~125 GB) just before the final compaction. It grows ~6–7 GB/year. Expandable: increase `storage` in `base/pvc.yaml`.
 - **No backup** (`recurring-job-group.longhorn.io/none`): the index is derived from bitcoind and electrs rebuilds it by itself (`auto_reindex`).
-- **Shared disk:** with 1300Gi (bitcoin-core) + 150Gi (electrs) scheduled, about 339 Gi are left for either volume to grow on that SSD (Longhorn limit: scheduled ≤ max − reserved).
+- **Shared disk:** with 1300Gi (bitcoin-core) + 150Gi (electrs) scheduled, about 339 Gi are left for either volume to grow on that disk (Longhorn limit: scheduled ≤ max − reserved).
 - `Retain`: deleting the PVC (or a Flux prune) leaves a `Released` PV and the Longhorn volume. Delete both by hand to free the space.
 - **To do after the first deploy:** pin `volumeName` in `overlays/homelab/patch-pvc.yaml` (`kubectl -n electrs get pvc electrs-data -o jsonpath='{.spec.volumeName}'`), like bitcoin-core, so a recreated PVC binds to the existing index instead of a new empty volume.
 
@@ -50,7 +50,7 @@ Main options: `db_dir = "/data/db"` (subfolder, because the ext4 root has `lost+
 | Who | How |
 |---|---|
 | electrs → bitcoind | `bitcoin-core.bitcoin-core.svc:8332` (JSON-RPC + REST) |
-| mempool (future) | `electrs.electrs.svc:50001` (ClusterIP) |
+| mempool backend | `electrs.electrs.svc:50001` (ClusterIP) |
 | Prometheus/Alloy | `electrs.electrs.svc:4224/metrics` (ClusterIP only) |
 | Wallets on the LAN | `192.168.1.196:50001`, plain TCP (`:t`), via Service `electrs-lan` |
 | Wallets outside home | Only through the VPN (WireGuard). **Never** port-forward 50001 |
@@ -59,7 +59,7 @@ The Electrum protocol has no TLS and no authentication here: anyone on the LAN c
 
 ## Operations
 
-**Initial index:** it takes hours. It reads every block from bitcoind over REST (~200 MB/s in the upstream example), so it loads the same SSD. Don't run it at the same time as a bitcoind reindex or upgrade. The ports open right away, before indexing, so the pod is `Ready` while still indexing.
+**Initial index:** it takes hours. It reads every block from bitcoind over REST (~200 MB/s in the upstream example), so it loads the same disk. Don't run it at the same time as a bitcoind reindex or upgrade. The ports open right away, before indexing, so the pod is `Ready` while still indexing.
 
 ```bash
 kubectl -n electrs logs -f deploy/electrs
@@ -78,9 +78,22 @@ electrum --oneserver --server=192.168.1.196:50001:t
 
 **Config change:** the ConfigMap and Secret don't restart the pod. Run `kubectl -n electrs rollout restart deploy/electrs` after Flux applies the change. Shutdown gets 120 s so RocksDB closes cleanly.
 
+**Restart only with `rollout restart`, never by deleting the pod** (for example `ctrl-d` in k9s). RWO limits the volume to one node, not one pod: on a manual delete the ReplicaSet starts the new pod while the old one is still closing RocksDB, and the new one fails with `RocksDB failed: IO error: While lock file: /data/db/bitcoin/LOCK: Resource temporarily unavailable`. If it happens, just wait for the old pod to finish. Don't use `--force --grace-period=0`: the process keeps running on the node.
+
 **Debug:** set `log_filters = "DEBUG"` temporarily (for example, to list the RPC methods it calls before setting `rpcwhitelist` on bitcoind).
 
-**Rotate the password:** (1) put a new `rpcauth=electrs:...` line in the bitcoin-core secret, (2) put the new password in `overlays/homelab/secret.yaml`, (3) restart bitcoin-core, then electrs.
+**Rotate the password:** (1) put a new `rpcauth=electrs:...` line in the bitcoin-core secret, (2) put the new **plain-text** password in `overlays/homelab/secret.yaml` as `auth = "electrs:<password>"` (quoted, it's TOML), (3) `grep -c '^sops:'` both secrets (= 1), push, (4) restart bitcoin-core, then electrs.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `bitcoind RPC polling failed` with HTTP **401** | The secret holds the generator output (`salt$hash`, 97 chars) instead of the password you typed into the generator | Put the plain-text password in `auth.toml`. The `rpcauth=` line only goes to bitcoind |
+| `invalid TOML value ... line 1 column 8` | Value without quotes | `auth = "electrs:<password>"`. No `#` or `"` in the password |
+| `GET http://<cluster-ip>:8332/rest/... failed: Io(Os { code: 99, kind: AddrNotAvailable ... })`, pod restarts | 0.12.0 `bindex` opens one TCP connection per REST request and runs the pod out of ephemeral ports ([romanz/electrs#1360](https://github.com/romanz/electrs/issues/1360)) | Harmless: each restart resumes the index. If it keeps happening, add the safe sysctl `net.ipv4.ip_local_port_range: "1024 65535"` to the pod `securityContext.sysctls`, or move to v0.12.1 |
+| RocksDB `LOCK: Resource temporarily unavailable` | Two electrs pods on the same index (manual pod delete) | Wait for the old pod; use `rollout restart` |
+
+The order of entries in `clusters/homelab/apps/kustomization.yaml` doesn't matter: Flux applies one Kustomization in a single batch.
 
 **Read-only root filesystem:** if electrs fails at startup with a write error outside `/data`, remove `readOnlyRootFilesystem` from the patch and note why here.
 
