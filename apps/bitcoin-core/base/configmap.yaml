@@ -11,6 +11,7 @@ data:
     # Logs go to stdout -> Alloy -> Loki; no debug.log growing on the volume
     nodebuglogfile=1
     disablewallet=1
+    rest=1
 
     # Policy: keep the 83-byte OP_RETURN relay limit (already the v29 default,
     # set explicitly so it survives a bump to v30+, where the default became 100000)
