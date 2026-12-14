@@ -32,7 +32,7 @@ spec:
             - name: MEMPOOL_BACKEND
               value: "electrum"
             - name: CORE_RPC_HOST
-              value: "knots"
+              value: "bitcoin-core.bitcoin-core.svc.cluster.local"
             - name: CORE_RPC_PORT
               value: "8332"
             - name: CORE_RPC_USERNAME
@@ -43,7 +43,7 @@ spec:
                   name: mempool-backend
                   key: core-rpc-password
             - name: ELECTRUM_HOST
-              value: "knots"
+              value: "electrs.electrs.svc.cluster.local"
             - name: ELECTRUM_PORT
               value: "50001"
             - name: ELECTRUM_TLS_ENABLED
