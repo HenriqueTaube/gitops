@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: electrs-data
+  namespace: electrs
+  labels:
+    # No backup: the index is derived from bitcoind and rebuilt automatically (auto_reindex) in hours,
+    # and 60-125 GB every 2 days would fill the NFS again (incident 2026-12-07).
+    # "source: enabled" makes Longhorn sync these PVC labels to the volume, and the "none" group
+    # (no RecurringJob has it) replaces "default".
+    recurring-job.longhorn.io/source: enabled
+    recurring-job-group.longhorn.io/none: enabled
+spec:
+  # Shared with apps/bitcoin-core (owns the class): 1 replica on the 2TB "bitcoin" SSD, strict-local, Retain
+  storageClassName: longhorn-bitcoin

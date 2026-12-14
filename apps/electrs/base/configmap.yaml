@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: electrs-config
+  namespace: electrs
+data:
+  # Mounted at /etc/electrs/config.toml, one of electrs' default config files (loaded automatically).
+  # Options: internal/config_specification.toml at the electrs release tag.
+  config.toml: |
+    # electrs 0.12.x (romanz) - Electrum server for apps/bitcoin-core
+    network = "bitcoin"
+
+    # The PVC is mounted at /data. db_dir must be empty or already used by electrs,
+    # and a fresh ext4 volume has lost+found at its root, so the index lives in a subfolder.
+    db_dir = "/data/db"
+
+    # 0.12+: JSON-RPC (rpcauth user "electrs") + REST (blocks, needs rest=1, no auth), both on 8332.
+    # P2P 8333 is no longer used.
+    daemon_rpc_addr = "bitcoin-core.bitcoin-core.svc.cluster.local:8332"
+
+    # Listen on all pod interfaces (127.0.0.1 would be unreachable from the Services).
+    # Access is limited by the Services: 50001 on ClusterIP + LAN LoadBalancer, 4224 on ClusterIP only.
+    electrum_rpc_addr = "0.0.0.0:50001"
+    monitoring_addr = "0.0.0.0:4224"
+
+    log_filters = "INFO"
+
+    # SSD: parallel RocksDB flush/compaction (default 1). worker-prox shares CPU with bitcoind.
+    db_parallelism = 2
+
+    # auth = "electrs:<password>" is NOT here: it comes from the SOPS secret (overlay), loaded with --conf.

@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: electrs
+  namespace: electrs
+spec:
+  selector:
+    app: electrs
+  ports:
+    - name: electrum
+      protocol: TCP
+      port: 50001
+      targetPort: electrum
+    - name: metrics
+      protocol: TCP
+      port: 4224
+      targetPort: metrics

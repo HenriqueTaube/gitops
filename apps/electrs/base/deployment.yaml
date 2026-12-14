@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: electrs
+  namespace: electrs
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: electrs
+  template:
+    metadata:
+      labels:
+        app: electrs
+    spec:
+      automountServiceAccountToken: false
+      # Time for RocksDB to close cleanly; a SIGKILL mid-compaction can force a full reindex
+      terminationGracePeriodSeconds: 120
+      containers:
+        - name: electrs
+          image: electrs:latest
+          # No command: the image ENTRYPOINT is "electrs".
+          # /etc/electrs/config.toml is read automatically; --conf adds auth.toml on top of it.
+          args:
+            - --conf
+            - /etc/electrs-secret/auth.toml
+          ports:
+            - name: electrum
+              containerPort: 50001
+            - name: metrics
+              containerPort: 4224
+          # Both ports open at startup, before indexing (doc/usage.md), so no probe waits for the index.
+          readinessProbe:
+            tcpSocket:
+              port: electrum
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: metrics
+            periodSeconds: 30
+            failureThreshold: 5
+          resources:
+            # No limits on purpose (user decision 2026-12-14). Revisit if worker-prox gets memory pressure.
+            requests:
+              cpu: 500m
+              memory: 2Gi
+          volumeMounts:
+            - name: electrs-data
+              mountPath: /data
+            - name: electrs-config
+              mountPath: /etc/electrs
+              readOnly: true
+            - name: electrs-auth
+              mountPath: /etc/electrs-secret
+              readOnly: true

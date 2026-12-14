@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: electrs-lan
+  namespace: electrs
+spec:
+  # Wallets on the LAN (Sparrow/Electrum, plain TCP ":t"). Only the Electrum port; metrics stay in-cluster.
+  # Never port-forward 50001 on the router: remote access only through the VPN.
+  type: LoadBalancer
+  loadBalancerIP: 192.168.1.196
+  allocateLoadBalancerNodePorts: false
+  selector:
+    app: electrs
+  ports:
+    - name: electrum
+      protocol: TCP
+      port: 50001
+      targetPort: electrum
