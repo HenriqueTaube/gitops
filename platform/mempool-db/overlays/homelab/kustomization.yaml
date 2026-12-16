@@ -3,6 +3,6 @@ kind: Kustomization
 
 resources:
   - ../../base
-
+  - secret.yaml
 patches:
   - path: patch-pvc.yaml
