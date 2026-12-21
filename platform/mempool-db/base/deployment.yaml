@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: mysql
-          image: mariadb:11.6
+          image: mempool-db:latest
           imagePullPolicy: IfNotPresent
           env:
             - name: MARIADB_ROOT_PASSWORD

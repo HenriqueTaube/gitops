@@ -17,7 +17,7 @@ spec:
         #kubernetes.io/hostname: worker-prox
       containers:
         - name: mysql
-          image: mariadb:11.6
+          image: forgejo-db:latest
           imagePullPolicy: IfNotPresent
           env:
             - name: MARIADB_ROOT_PASSWORD

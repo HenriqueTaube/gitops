@@ -18,6 +18,6 @@ spec:
           type: RuntimeDefault
       containers:
         - name: site-orcamentos
-          image: proposta-taube:lastest
+          image: proposta-taube:latest
           ports:
             - containerPort: 8080

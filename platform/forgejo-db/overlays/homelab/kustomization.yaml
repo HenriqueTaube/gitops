@@ -6,3 +6,8 @@ resources:
 
 patches:
   - path: patch-pvc.yaml
+
+images:
+  - name: forgejo-db
+    newName: mariadb
+    newTag: "11.6"

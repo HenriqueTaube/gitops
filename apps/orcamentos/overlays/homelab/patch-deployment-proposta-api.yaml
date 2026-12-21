@@ -8,7 +8,6 @@ spec:
     spec:
       containers:
         - name: proposta-api
-          image: 192.168.1.191:3000/henrique/proposta-api:latest
           imagePullPolicy: Always
           securityContext:
             allowPrivilegeEscalation: false

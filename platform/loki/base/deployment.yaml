@@ -28,7 +28,7 @@ spec:
           tolerationSeconds: 30
       containers:
         - name: loki
-          image: grafana/loki:3.7.0
+          image: loki:latest
           imagePullPolicy: IfNotPresent
           args:
             - -config.file=/etc/loki/loki.yaml

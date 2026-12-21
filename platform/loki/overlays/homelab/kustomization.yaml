@@ -8,3 +8,8 @@ resources:
 patches:
   - path: patch-pvc.yaml
   - path: patch-service.yaml
+
+images:
+  - name: loki
+    newName: grafana/loki # {"$imagepolicy": "flux-system:loki:name"}
+    newTag: "3.7.0" # {"$imagepolicy": "flux-system:loki:tag"}
