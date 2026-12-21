@@ -8,3 +8,8 @@ resources:
 
 patches:
   - path: patch-service.yaml
+
+images:
+  - name: grafana
+    newName: grafana/grafana # {"$imagepolicy": "flux-system:grafana:name"}
+    newTag: "12.4.1" # {"$imagepolicy": "flux-system:grafana:tag"}

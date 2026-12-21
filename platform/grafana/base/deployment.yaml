@@ -32,7 +32,7 @@ spec:
           - 0
       containers:
         - name: grafana
-          image: grafana/grafana:12.4.1
+          image: grafana:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http-grafana
