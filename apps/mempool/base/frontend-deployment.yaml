@@ -17,7 +17,7 @@ spec:
         kubernetes.io/hostname: worker-rasp
       containers:
         - name: frontend
-          image: 192.168.1.191:3000/henrique/mempool-frontend:v3.3.1
+          image: mempool-frontend:latest
           imagePullPolicy: IfNotPresent
           env:
             - name: BACKEND_MAINNET_HTTP_HOST

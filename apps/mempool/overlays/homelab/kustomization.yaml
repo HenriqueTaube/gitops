@@ -6,3 +6,11 @@ resources:
   - backend-secret.yaml
 patches:
   - path: patch-service-frontend.yaml
+
+images:
+  - name: mempool-backend
+    newName: 192.168.1.191:3000/henrique/mempool-backend
+    newTag: v3.3.1
+  - name: mempool-frontend
+    newName: 192.168.1.191:3000/henrique/mempool-frontend
+    newTag: v3.3.1
