@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: forgejo
-          image: codeberg.org/forgejo/forgejo:14.0
+          image: forgejo:latest
           imagePullPolicy: IfNotPresent
           env:
             - name: USER_UID

@@ -9,3 +9,8 @@ patches:
   - path: patch-deployment.yaml
   - path: patch-pvc-rwm.yaml
   - path: patch-service.yaml
+
+images:
+  - name: forgejo
+    newName: codeberg.org/forgejo/forgejo # {"$imagepolicy": "flux-system:forgejo:name"}
+    newTag: "14.0" # {"$imagepolicy": "flux-system:forgejo:tag"}
