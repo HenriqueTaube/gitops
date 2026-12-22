@@ -9,3 +9,10 @@ resources:
 patches:
   - path: patch-deployment.yaml
   - path: patch-pvc.yaml
+
+images:
+  # getumbrel/docker-electrs, built from the romanz v0.12.0 tag. Digest checked 2026-12-14.
+  - name: electrs
+    newName: getumbrel/electrs
+    newTag: v0.12.0
+    digest: sha256:83cb57d7b23f553b3bb858f47e784018a723993777508f2299dc07c2fccb9db0
