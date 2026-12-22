@@ -18,7 +18,7 @@ spec:
       terminationGracePeriodSeconds: 300
       containers:
         - name: bitcoind
-          image: bitcoin/bitcoin:31.3
+          image: bitcoin-core:latest
           imagePullPolicy: IfNotPresent
           command:
             - bitcoind

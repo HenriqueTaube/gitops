@@ -10,3 +10,8 @@ patches:
   - path: patch-deployment.yaml
   - path: patch-pvc.yaml
   - path: patch-namespace.yaml
+
+images:
+  - name: bitcoin-core
+    newName: bitcoin/bitcoin
+    newTag: "31.3"
