@@ -11,7 +11,7 @@ spec:
           restartPolicy: OnFailure
           containers:
             - name: duckdns
-              image: curlimages/curl:8.16.0
+              image: duckdns:latest
               imagePullPolicy: IfNotPresent
               env:
                 - name: DUCKDNS_DOMAIN

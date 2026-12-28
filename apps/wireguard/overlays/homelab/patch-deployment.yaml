@@ -8,7 +8,6 @@ spec:
     spec:
       containers:
         - name: wireguard
-          image: 192.168.1.191:3000/henrique/wireguard:multi
           imagePullPolicy: Always
       volumes:
         - name: wireguard-data

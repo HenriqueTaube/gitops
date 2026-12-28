@@ -7,3 +7,8 @@ resources:
 patches:
   - path: patch-deployment.yaml
   - path: patch-service.yaml
+
+images:
+  - name: wireguard
+    newName: 192.168.1.191:3000/henrique/wireguard
+    newTag: multi

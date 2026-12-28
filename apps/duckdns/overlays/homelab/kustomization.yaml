@@ -7,3 +7,8 @@ resources:
 
 patches:
   - path: patch-cronjob.yaml
+
+images:
+  - name: duckdns
+    newName: curlimages/curl # {"$imagepolicy": "flux-system:duckdns:name"}
+    newTag: "8.16.0" # {"$imagepolicy": "flux-system:duckdns:tag"}
