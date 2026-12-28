@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-datasources
+  namespace: grafana
+data:
+  # uid and name must match the datasources already in the DB (checked 2026-12-28),
+  # otherwise the dashboards lose their datasource.
+  datasources.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: loki
+        uid: dfkadlswcwf0gf
+        type: loki
+        access: proxy
+        url: http://loki.loki.svc.cluster.local:3100
+        isDefault: true
+        editable: false
+      - name: prometheus
+        uid: efub09opyu60wc
+        type: prometheus
+        access: proxy
+        url: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
+        isDefault: false
+        editable: false

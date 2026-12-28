@@ -4,10 +4,26 @@ kind: Kustomization
 resources:
   - ../../base
   - cluster.yaml
+  - configmap-datasources.yaml
+  - configmap-dashboard-provider.yaml
   - db-secret.yaml
+
+configMapGenerator:
+  # No hash suffix: Grafana re-reads the files every 30s, so a dashboard change
+  # does not restart the pod.
+  - name: grafana-dashboards
+    namespace: grafana
+    options:
+      disableNameSuffixHash: true
+    files:
+      # Source: github.com/HenriqueTaube/homelab kubernetes/grafana/config (commit ce26b19)
+      - dashboards/kubernetes-views-global.json
+      - dashboards/kubernetes-views-nodes.json
+      - dashboards/proxmox.json
 
 patches:
   - path: patch-service.yaml
+  - path: patch-deployment.yaml
 
 images:
   - name: grafana
