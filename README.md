@@ -159,6 +159,9 @@ All Kubernetes secrets are encrypted with SOPS before being committed to this re
 **base/overlays pattern**
 Every component has a `base/` with generic manifests and an `overlays/homelab/` with environment-specific patches. This pattern makes it easy to add new environments (e.g. staging) without duplicating manifests.
 
+**Container images in one place**
+The real image of each component is set only in the `images:` field of its `overlays/homelab/kustomization.yaml` (`newName`, `newTag` in quotes, `digest` when pinned). The base uses a `<app>:latest` placeholder, and patches don't set images. This is the format Flux image automation updates. Grafana, Loki, Forgejo and DuckDNS carry `$imagepolicy` markers; Bitcoin Core, electrs, mempool and the MariaDB databases stay out of automation on purpose, since their upgrades can mean a long reindex or a schema migration.
+
 **Dependency ordering**
 Flux Kustomizations use `dependsOn` to enforce reconciliation order. Apps only deploy after infrastructure and platform are healthy, preventing startup failures from missing dependencies.
 

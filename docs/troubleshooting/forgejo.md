@@ -19,7 +19,7 @@ The migration happened in stages, each with its own incidents.
 
 ### Key gotcha: use the official image, not the self-hosted registry
 
-During migration, the Forgejo container image was intentionally pulled from `codeberg.org/forgejo/forgejo:14.0` instead of the self-hosted Forgejo registry. This avoids a dependency loop: if the only registry is the same Forgejo instance being migrated, it may be unavailable during the migration window — you can't pull from a service you haven't brought up yet.
+During migration, the Forgejo container image was intentionally pulled from `codeberg.org/forgejo/forgejo:14.0` instead of the self-hosted Forgejo registry (pinned to `14.0.5` since 2026-12-29). This avoids a dependency loop: if the only registry is the same Forgejo instance being migrated, it may be unavailable during the migration window — you can't pull from a service you haven't brought up yet.
 
 ### Incident: nested data directory after tar restore
 
