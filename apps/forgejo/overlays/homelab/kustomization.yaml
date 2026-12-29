@@ -13,4 +13,4 @@ patches:
 images:
   - name: forgejo
     newName: codeberg.org/forgejo/forgejo # {"$imagepolicy": "flux-system:forgejo:name"}
-    newTag: "14.0" # {"$imagepolicy": "flux-system:forgejo:tag"}
+    newTag: "14.0.5" # {"$imagepolicy": "flux-system:forgejo:tag"}
