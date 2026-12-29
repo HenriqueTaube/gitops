@@ -1,0 +1,74 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: n8n-pg-dump
+  namespace: n8n
+spec:
+  # Daily dump, keeps the last 7. Before approving an n8n update, take a fresh one:
+  #   kubectl -n n8n create job --from=cronjob/n8n-pg-dump n8n-pg-dump-manual-$(date +%s)
+  schedule: "30 3 * * *"
+  timeZone: America/Sao_Paulo
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: pg-dump
+              image: postgresql:latest
+              imagePullPolicy: IfNotPresent
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+              env:
+                - name: PGHOST
+                  value: "pg-n8n-rw.n8n.svc.cluster.local"
+                - name: PGDATABASE
+                  value: "n8n"
+                - name: PGUSER
+                  valueFrom:
+                    secretKeyRef:
+                      name: n8n-db-secret
+                      key: username
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: n8n-db-secret
+                      key: password
+              command:
+                - sh
+                - -c
+                - |
+                  set -eu
+                  f="/backups/n8n-$(date +%Y%m%d-%H%M%S).dump"
+                  pg_dump --format=custom --file="$f.tmp"
+                  mv "$f.tmp" "$f"
+                  ls -1t /backups/n8n-*.dump | tail -n +8 | xargs -r rm -f
+                  ls -lh /backups
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: n8n-pg-dump

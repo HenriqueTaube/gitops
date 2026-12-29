@@ -9,3 +9,4 @@ resources:
   - ../../../apps/bitcoin-core/overlays/homelab
   - ../../../apps/electrs/overlays/homelab
   - ../../../apps/mempool/overlays/homelab
+  - ../../../apps/n8n/overlays/homelab

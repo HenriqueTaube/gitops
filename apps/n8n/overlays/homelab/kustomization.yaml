@@ -1,0 +1,25 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+  - cluster.yaml
+  - pvc-pg-dump.yaml
+  - cronjob-pg-dump.yaml
+  - secret.yaml
+  - db-secret.yaml
+
+patches:
+  - path: patch-deployment.yaml
+  - path: patch-service.yaml
+  - path: patch-pvc.yaml
+
+images:
+  - name: n8n
+    newName: n8nio/n8n # {"$imagepolicy": "flux-system:n8n:name"}
+    newTag: "3.7.6" # {"$imagepolicy": "flux-system:n8n:tag"}
+  # pg_dump client for cronjob-pg-dump.yaml. Same major as cluster.yaml imageName.
+  # No markers: it moves together with the CNPG cluster, by hand.
+  - name: postgresql
+    newName: ghcr.io/cloudnative-pg/postgresql
+    newTag: "17"
