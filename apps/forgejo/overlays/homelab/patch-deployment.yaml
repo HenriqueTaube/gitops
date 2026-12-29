@@ -17,6 +17,75 @@ spec:
           tolerationSeconds: 30
       securityContext:
         fsGroup: 1000
+      containers:
+        - name: forgejo
+          env:
+            # Config in Git (2026-12-28). The image's environment-to-ini writes these into
+            # /data/gitea/conf/app.ini at every start; keys not listed here stay as they are
+            # in the file (secrets: SECRET_KEY, INTERNAL_TOKEN, JWT_SECRET, DB PASSWD).
+            # Dotted sections: "." = _0X2E_, "-" = _0X2D_.
+            - name: FORGEJO__server__DOMAIN
+              value: "192.168.1.191"
+            - name: FORGEJO__server__SSH_DOMAIN
+              value: "192.168.1.191"
+            - name: FORGEJO__server__ROOT_URL
+              value: "http://192.168.1.191:3000/"
+            - name: FORGEJO__server__HTTP_PORT
+              value: "3000"
+            - name: FORGEJO__server__SSH_PORT
+              value: "22"
+            - name: FORGEJO__server__SSH_LISTEN_PORT
+              value: "22"
+            - name: FORGEJO__server__DISABLE_SSH
+              value: "false"
+            - name: FORGEJO__server__LFS_START_SERVER
+              value: "true"
+            - name: FORGEJO__server__OFFLINE_MODE
+              value: "true"
+            - name: FORGEJO__database__DB_TYPE
+              value: "mysql"
+            - name: FORGEJO__database__HOST
+              value: "forgejo-mysql:3306"
+            - name: FORGEJO__database__NAME
+              value: "forgejo"
+            - name: FORGEJO__database__USER
+              value: "forgejo"
+            - name: FORGEJO__database__SSL_MODE
+              value: "disable"
+            - name: FORGEJO__security__INSTALL_LOCK
+              value: "true"
+            - name: FORGEJO__security__REVERSE_PROXY_LIMIT
+              value: "1"
+            - name: FORGEJO__security__REVERSE_PROXY_TRUSTED_PROXIES
+              value: "*"
+            - name: FORGEJO__service__DISABLE_REGISTRATION
+              value: "true"
+            - name: FORGEJO__service__REQUIRE_SIGNIN_VIEW
+              value: "false"
+            - name: FORGEJO__service__ENABLE_NOTIFY_MAIL
+              value: "false"
+            - name: FORGEJO__service__DEFAULT_ALLOW_CREATE_ORGANIZATION
+              value: "true"
+            - name: FORGEJO__service__DEFAULT_ENABLE_TIMETRACKING
+              value: "true"
+            - name: FORGEJO__session__PROVIDER
+              value: "file"
+            - name: FORGEJO__log__MODE
+              value: "console"
+            - name: FORGEJO__log__LEVEL
+              value: "info"
+            - name: FORGEJO__mailer__ENABLED
+              value: "false"
+            - name: FORGEJO__openid__ENABLE_OPENID_SIGNIN
+              value: "true"
+            - name: FORGEJO__openid__ENABLE_OPENID_SIGNUP
+              value: "true"
+            - name: FORGEJO__cron_0X2E_update_checker__ENABLED
+              value: "true"
+            - name: FORGEJO__repository_0X2E_pull_0X2D_request__DEFAULT_MERGE_STYLE
+              value: "merge"
+            - name: FORGEJO__repository_0X2E_signing__DEFAULT_TRUST_MODEL
+              value: "committer"
       volumes:
         - name: forgejo-data
           persistentVolumeClaim:
