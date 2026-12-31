@@ -14,5 +14,5 @@ spec:
       secret:
         name: grafana-secret
   storage:
-    size: 20Gi
+    size: 15Gi
     storageClass: longhorn-2
