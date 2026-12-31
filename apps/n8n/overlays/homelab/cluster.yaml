@@ -25,5 +25,5 @@ spec:
     limits:
       memory: 512Mi
   storage:
-    size: 3Gi
+    size: 5Gi
     storageClass: longhorn-2
