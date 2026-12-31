@@ -1,0 +1,10 @@
+apiVersion: notification.toolkit.fluxcd.io/v1
+kind: Provider
+metadata:
+  name: n8n
+  namespace: flux-system
+spec:
+  type: generic
+  address: http://n8n.n8n.svc.cluster.local:5678/webhook/flux-events
+  secretRef:
+    name: n8n-webhook
