@@ -4,3 +4,4 @@ kind: Kustomization
 resources:
   - ../../../infrastructure/longhorn/overlays/homelab
   - ../../../infrastructure/metallb/overlays/homelab
+  - ../../../infrastructure/flux-image-automation/overlays/homelab
