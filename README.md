@@ -211,6 +211,7 @@ The exception is the Bitcoin stack: the chain (~900 GB) and the electrs index li
 | [Bitcoin Core](apps/bitcoin-core/) | App | Bitcoin Core 31.3 full node (mainnet, unpruned, outbound-only) on a dedicated ~2TB disk (two 1TB SSDs) |
 | [electrs](apps/electrs/) | App | Personal Electrum server for LAN wallets and the mempool backend — wallet lookups never leave the homelab |
 | [Mempool](apps/mempool/) | App | Self-hosted Bitcoin block explorer against my own node — avoids leaking wallet lookups/IP to a third-party explorer. Temporarily commented out until the electrs index finishes |
+| [pc-on](apps/pc-on/) | App | Remotely turns on the desktop PC via an Arduino on `worker-prox`. On-demand Job applied with `kubectl apply -k` (not managed by Flux) |
 
 ### Not in Use
 
@@ -224,7 +225,6 @@ These folders are kept in the repository for reference but are **not deployed** 
 | [apps/cloudflare](apps/cloudflare/) | Cloudflare Tunnel for public access |
 | [apps/tailscale](apps/tailscale/) | Tailscale operator and app exposure |
 | [apps/codex](apps/codex/) | Codex API app |
-| [apps/pc-on](apps/pc-on/) | Remotely turns on desktop PC via Arduino |
 | [apps/toolbox](apps/toolbox/) | Debug pods for Talos nodes |
 | [apps/wireguard-easy](apps/wireguard-easy/) | WireGuard with web UI |
 

@@ -1,6 +1,11 @@
 # pc-on
 
-> **Not in use** — this folder is not listed in `clusters/homelab/`, so Flux does not deploy it. Kept for reference.
+> **In use, outside Flux** — this folder is not listed in `clusters/homelab/` on purpose: the Job runs once and exits, so it is applied on demand instead of reconciled by Flux:
+>
+> ```bash
+> kubectl delete job pc-on -n arduino --ignore-not-found
+> kubectl apply -k apps/pc-on/overlays/homelab
+> ```
 
 Application for remotely turning on the desktop PC via an Arduino.
 
